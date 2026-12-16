@@ -1,0 +1,152 @@
+name: Cross Platform Cloud Sync
+on:
+  push:
+    branches: [main]
+    tags: ['v*-preview.*']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check source files and exercise secret detection
+        shell: pwsh
+        run: |
+          ./scripts/verify-source.ps1
+          ./scripts/test-private-data.ps1
+      - name: Check Git history without external scanners
+        shell: pwsh
+        run: ./scripts/verify-git.ps1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - name: Audit direct and transitive dependencies
+        run: dotnet restore CrossPlatformCloudSync.slnx --locked-mode -p:NuGetAudit=true -p:NuGetAuditMode=all -warnaserror:NU1900,NU1903,NU1904,NU1905
+  verify:
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - name: Inspect the public source tree
+        shell: pwsh
+        run: ./scripts/verify-source.ps1
+      - name: Locked release build, tests, and coverage
+        shell: pwsh
+        run: ./scripts/coverage.ps1 -ReportOnly
+        env:
+          TMPDIR: ${{ runner.temp }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: coverage-${{ runner.os }}
+          path: |
+            artifacts/coverage/index.html
+            artifacts/coverage/summary.json
+            artifacts/coverage/coverage.json
+            artifacts/coverage/coverage.cobertura.xml
+            artifacts/coverage/tests.trx
+          if-no-files-found: warn
+  coverage:
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: coverage-*
+          path: reports
+      - name: Combine matching coverage points and enforce the 100% target on manual checks
+        shell: pwsh
+        run: |
+          $options = @{
+            Json = 'reports/coverage-Windows/coverage.json'
+            Cobertura = 'reports/coverage-Windows/coverage.cobertura.xml'
+            TestResults = 'reports/coverage-Windows/tests.trx'
+            AdditionalResults = @('reports/coverage-Linux','reports/coverage-macOS')
+            Output = 'combined'
+            ReportOnly = $env:GITHUB_EVENT_NAME -ne 'workflow_dispatch'
+          }
+          ./scripts/coverage-report.ps1 @options
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: combined-coverage
+          path: combined
+          if-no-files-found: error
+  package:
+    needs: [verify, inspect]
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - name: Prepare local archive candidates
+        shell: pwsh
+        run: |
+          if (Test-Path oauth.json) { throw 'Unexpected OAuth configuration' }
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            $version = ([xml](Get-Content -Raw Directory.Build.props)).Project.PropertyGroup
+            if ($env:GITHUB_REF_NAME -cne "v$($version.VersionPrefix)-$($version.VersionSuffix)") { throw 'Version mismatch' }
+          }
+          ./scripts/publish.ps1
+          ./scripts/package.ps1
+          ./scripts/verify-packages.ps1
+          ./scripts/test-windows-package.ps1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: preview-packages
+          path: |
+            artifacts/release/*.zip
+            artifacts/release/*.tar.gz
+            artifacts/release/SHA256SUMS.txt
+          if-no-files-found: error
+  release:
+    needs: [package, coverage]
+    if: github.repository == 'LameHonest/CrossPlatformCloudSync' && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: preview-packages
+          path: artifacts/release
+      - name: Verify downloaded archives
+        shell: pwsh
+        run: ./scripts/verify-packages.ps1
+      - name: Publish verified preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag --prerelease \
+            --title "Cross Platform Cloud Sync ${GITHUB_REF_NAME#v}" --notes-file docs/preview.md \
+            artifacts/release/CrossPlatformCloudSync-*.zip \
+            artifacts/release/CrossPlatformCloudSync-linux-x64.tar.gz \
+            artifacts/release/SHA256SUMS.txt

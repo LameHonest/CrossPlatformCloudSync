@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <ApplicationIcon>Assets/CrossPlatformCloudSync.ico</ApplicationIcon>
+    <AssemblyName>CrossPlatformCloudSync</AssemblyName>
+    <RootNamespace>CrossPlatformCloudSync.Desktop</RootNamespace>
+    <Title>$(Product)</Title>
+    <AssemblyTitle>$(Product)</AssemblyTitle>
+    <Description>Sync your folders across devices with Google Drive.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../CrossPlatformCloudSync.Infrastructure/CrossPlatformCloudSync.Infrastructure.csproj" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.1" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.11" />
+    <InternalsVisibleTo Include="CrossPlatformCloudSync.Tests" />
+    <EmbeddedResource Include="en.json" />
+    <EmbeddedResource Include="Assets/Lakeside.png" />
+    <!-- The root Desktop client is shared by all RIDs. Builds without credentials remain supported. -->
+    <None Include="../../oauth.json" Link="oauth.json" Condition="Exists('../../oauth.json')"
+          CopyToOutputDirectory="Always" CopyToPublishDirectory="Always" />
+    <None Update="oauth.json" Condition="!Exists('../../oauth.json')"
+          CopyToOutputDirectory="Always" CopyToPublishDirectory="Always" />
+    <None Update="Assets/CrossPlatformCloudSync.png" TargetPath="CrossPlatformCloudSync.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="../../docs/google.md" Link="google.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="../../THIRD_PARTY_NOTICES.md" Link="THIRD_PARTY_NOTICES.md" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="../../LICENSE" Link="LICENSE" Condition="Exists('../../LICENSE')" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="../../docs/guide.md" Link="README.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

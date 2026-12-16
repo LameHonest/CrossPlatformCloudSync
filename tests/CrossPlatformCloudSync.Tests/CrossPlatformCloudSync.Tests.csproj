@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><IsTestProject>true</IsTestProject></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/CrossPlatformCloudSync.Infrastructure/CrossPlatformCloudSync.Infrastructure.csproj" />
+    <ProjectReference Include="../../src/CrossPlatformCloudSync.Desktop/CrossPlatformCloudSync.Desktop.csproj" />
+    <PackageReference Include="coverlet.collector" Version="6.0.4" PrivateAssets="all" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.5.1" />
+  </ItemGroup>
+  <Target Name="KeepLocalOAuthOutOfTestHost" AfterTargets="GetCopyToOutputDirectoryItems">
+    <ItemGroup>
+      <_SourceItemsToCopyToOutputDirectoryAlways Remove="@(_SourceItemsToCopyToOutputDirectoryAlways)" Condition="'%(_SourceItemsToCopyToOutputDirectoryAlways.TargetPath)' == 'oauth.json'" />
+      <_SourceItemsToCopyToOutputDirectory Remove="@(_SourceItemsToCopyToOutputDirectory)" Condition="'%(_SourceItemsToCopyToOutputDirectory.TargetPath)' == 'oauth.json'" />
+    </ItemGroup>
+  </Target>
+</Project>

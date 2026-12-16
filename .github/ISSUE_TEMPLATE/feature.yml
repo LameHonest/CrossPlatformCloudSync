@@ -1,0 +1,21 @@
+name: Feature request
+description: Suggest an improvement to a folder workflow
+title: "[Feature] "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe the device and workflow using invented names and paths.
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: What would a good result look like?
+    validations:
+      required: true
+  - type: textarea
+    id: safety
+    attributes:
+      label: How should this behave offline or when both sides change?

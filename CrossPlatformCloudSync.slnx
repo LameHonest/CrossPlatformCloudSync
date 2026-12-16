@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="src/CrossPlatformCloudSync.Core/CrossPlatformCloudSync.Core.csproj" />
+  <Project Path="src/CrossPlatformCloudSync.Infrastructure/CrossPlatformCloudSync.Infrastructure.csproj" />
+  <Project Path="tests/CrossPlatformCloudSync.Tests/CrossPlatformCloudSync.Tests.csproj" />
+  <Project Path="src/CrossPlatformCloudSync.Desktop/CrossPlatformCloudSync.Desktop.csproj" />
+</Solution>

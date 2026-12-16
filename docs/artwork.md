@@ -1,0 +1,7 @@
+# Artwork and screenshots
+
+The original lakeside workspace illustration was produced with OpenAI image generation for the desktop welcome screen. It is embedded from [Lakeside.png](../src/CrossPlatformCloudSync.Desktop/Assets/Lakeside.png). The cloud and sync arrows are drawn by [Artwork.cs](../src/CrossPlatformCloudSync.Desktop/Artwork.cs).
+
+The welcome screen and empty library share a 24-second animation. [LakesideLayers.cs](../src/CrossPlatformCloudSync.Desktop/LakesideLayers.cs) separates the cloud banks, sky and window details once. [LakesideScene.cs](../src/CrossPlatformCloudSync.Desktop/LakesideScene.cs) draws the cloud drift, stars, steam and lake reflections from a common clock. [LakesideView.cs](../src/CrossPlatformCloudSync.Desktop/LakesideView.cs) stops scheduling redraws when the window is hidden, minimized or the view leaves the screen.
+
+The README uses the isolated [screenshot workflow](interface.md). The [animated preview](images/welcome.webp) combines the sign-in screen with 24 seconds of frames from the same scene renderer. It updates the sky and lake in alternating regions to limit the download size. The [static screenshot](images/welcome.png) is the fallback for reduced motion and readers without animated WebP support. No personal Drive folders or account information are shown. Google branding remains the property of its owner. See [licensing and attribution](licensing.md).

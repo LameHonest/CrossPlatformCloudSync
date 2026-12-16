@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <AssemblyName>CrossPlatformCloudSync.Core</AssemblyName>
+    <RootNamespace>CrossPlatformCloudSync.Core</RootNamespace>
+  </PropertyGroup>
+</Project>
