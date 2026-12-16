@@ -12,7 +12,7 @@
     <ProjectReference Include="../CrossPlatformCloudSync.Infrastructure/CrossPlatformCloudSync.Infrastructure.csproj" />
     <PackageReference Include="Avalonia.Desktop" Version="12.2.1" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.1" />
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.11" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
     <InternalsVisibleTo Include="CrossPlatformCloudSync.Tests" />
     <EmbeddedResource Include="en.json" />
     <EmbeddedResource Include="Assets/Lakeside.png" />
